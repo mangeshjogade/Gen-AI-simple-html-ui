@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Chat UI</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        #chat-input::placeholder {
+            color: #000000;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+
+    <!-- Grid with 2 columns -->
+    <main class="w-screen h-screen mx-auto ">
+        <div class="w-full h-full grid grid-cols-10 gap-4">
+            <div id="chat-history" class="p-4 bg-gray-200 md:col-span-3 lg:col-span-2 h-full border-r border-gray-350">
+                <div class="h-12 flex items-center gap-2">
+                    <img src="html_llm_chat_logo.png" alt="LLM Chat Logo" class="h-full  object-contain">
+                    <p class="text-xl font-sans font-bold">{App Name}</p>
+                </div>
+                <h2 class="mt-4 text-xl font-semibold mb-2 ">Chat History</h2>
+                <div class="mt-4">
+                    <div class="bg-gray-300 hover:bg-gray-400 text-gray-800 px-3 py-2 rounded-full cursor-pointer transition-colors select-none">
+                        chat thread 1
+                    </div>
+                </div>
+            </div>
+            <div id="main-chat-window" class="col-span-5 md:col-span-7 lg:col-span-8 h-full p-4 flex flex-col">
+                <!-- Chat content area with fixed height -->
+                <div id="chat-messages" class="h-[calc(100vh-14rem)] overflow-y-auto mb-4 px-4">
+                    <!-- Welcome message -->
+                    <div id="welcome-message" class="h-full flex items-center justify-center">
+                        <div class="text-center">
+                            <h2 class="text-2xl font-semibold text-gray-700 mb-2">Welcome to {App Name}, How can I help you today?</h2>
+                            <p class="text-gray-500">Start a conversation by typing a message below</p>
+                        </div>
+                    </div>
+                    <!-- Messages will be appended here -->
+                </div>
+                
+                <!-- Text area with buttons - always visible -->
+                <div class="flex flex-col items-center gap-2 flex-shrink-0">
+                    <textarea 
+                        id="chat-input" 
+                        class="w-full max-w-2xl p-3 border border-gray-300 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-gray-500 placeholder:text-gray-400 placeholder:opacity-100" 
+                        rows="4" 
+                        placeholder="Type your message here..."></textarea>
+                    <div class="flex gap-2">
+                        <button id="send-btn" class="border border-gray-400 text-gray-800 px-6 py-2 rounded-md hover:bg-gray-400 transition-colors flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                            </svg>
+                        </button>
+                        <button id="cancel-btn" class="border border-gray-400  text-gray-700 px-6 py-2 rounded-md hover:bg-gray-400 transition-colors flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Script section for JavaScript operations -->
+    <script>
+        // JavaScript operations can be added here
+        
+        // Example: Console log to verify script is working
+        console.log('Page loaded successfully');
+        
+        // Chat functionality
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+        const cancelBtn = document.getElementById('cancel-btn');
+        const chatMessages = document.getElementById('chat-messages');
+        const welcomeMessage = document.getElementById('welcome-message');
+
+        // Function to add a message to the chat
+        function addMessage(text, isUser) {
+            // Hide welcome message after first message
+            if (welcomeMessage && welcomeMessage.style.display !== 'none') {
+                welcomeMessage.style.display = 'none';
+                chatMessages.classList.remove('items-center');
+            }
+
+            // Create message container
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `flex mb-4 ${isUser ? 'justify-end' : 'justify-start'}`;
+            
+            // Create message bubble
+            const bubble = document.createElement('div');
+            bubble.className = `max-w-xs lg:max-w-md px-3 py-2 rounded-lg break-words ${
+                isUser 
+                    ? 'bg-gray-200 text-gray-800' 
+                    : 'text-gray-800'
+            }`;
+            bubble.textContent = text;
+            
+            messageDiv.appendChild(bubble);
+            chatMessages.appendChild(messageDiv);
+            
+            // Scroll to bottom
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Function to send message
+        function sendMessage() {
+            const message = chatInput.value.trim();
+            if (message === '') return;
+
+            // Add user message
+            addMessage(message, true);
+            
+            // Clear input
+            chatInput.value = '';
+            
+            // Check if user typed 'example' to call JSONPlaceholder API
+            if (message.toLowerCase() === 'example') {
+                // Call JSONPlaceholder API
+                fetch('https://jsonplaceholder.typicode.com/posts')
+                    .then((response) => response.json())
+                    .then((json) => {
+                        console.log(json);
+                        
+                        // Create table HTML
+                        let tableHTML = `
+                            <table class="w-full border-collapse border border-gray-300 text-sm">
+                                <thead>
+                                    <tr class="bg-gray-100">
+                                        <th class="border border-gray-300 px-2 py-1 text-left">ID</th>
+                                        <th class="border border-gray-300 px-2 py-1 text-left">Title</th>
+                                        <th class="border border-gray-300 px-2 py-1 text-left">Body</th>
+                                        <th class="border border-gray-300 px-2 py-1 text-left">User ID</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                        `;
+                        
+                        // Add rows for each post
+                        json.slice(0, 4).forEach(post => {
+                            tableHTML += `
+                                <tr>
+                                    <td class="border border-gray-300 px-2 py-1">${post.id}</td>
+                                    <td class="border border-gray-300 px-2 py-1">${post.title}</td>
+                                    <td class="border border-gray-300 px-2 py-1">${post.body}</td>
+                                    <td class="border border-gray-300 px-2 py-1">${post.userId}</td>
+                                </tr>
+                            `;
+                        });
+                        
+                        tableHTML += `
+                                </tbody>
+                            </table>
+                        `;
+                        
+                        // Create message container for table
+                        const messageDiv = document.createElement('div');
+                        messageDiv.className = 'flex mb-4 justify-start';
+                        
+                        // Create message bubble for table
+                        const bubble = document.createElement('div');
+                        bubble.className = 'max-w-full lg:max-w-4xl px-3 py-2 rounded-lg break-words text-gray-800';
+                        bubble.innerHTML = tableHTML;
+                        // Add explanatory text before the table
+                        const explanationText = document.createElement('p');
+                        explanationText.className = 'mb-3 text-gray-700';
+                        explanationText.textContent = 'This data is fetched from json place holder service. This example demonstrates how you can generate your custom html ui components after calling LLM';
+                        bubble.appendChild(explanationText);
+                        messageDiv.appendChild(bubble);
+                        chatMessages.appendChild(messageDiv);
+                        
+                        // Scroll to bottom
+                        chatMessages.scrollTop = chatMessages.scrollHeight;
+                    })
+                    .catch(error => {
+                        console.error('Error fetching data:', error);
+                        addMessage('Error fetching data from API', false);
+                    });
+            } else {
+                // Simulate LLM response for other messages
+                setTimeout(() => {
+                    addMessage('api call to LLM goes here', false);
+                }, 500);
+            }
+        }
+
+        // Function to reset chat
+        function resetChat() {
+            // Remove all messages except welcome
+            const messages = chatMessages.querySelectorAll('.flex.mb-4');
+            messages.forEach(msg => msg.remove());
+            
+            // Show welcome message again
+            if (welcomeMessage) {
+                welcomeMessage.style.display = 'flex';
+                chatMessages.classList.add('items-center');
+            }
+            
+            // Clear input
+            chatInput.value = '';
+            
+            // Scroll to top
+            chatMessages.scrollTop = 0;
+        }
+
+        // Event listeners
+        sendBtn.addEventListener('click', sendMessage);
+        cancelBtn.addEventListener('click', resetChat);
+
+        // Send on Enter (but allow Shift+Enter for new line)
+        chatInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+        
+    </script>
+</body>
+</html>
+
